@@ -140,6 +140,13 @@
     .food-sitting-del-btn { background:transparent; border:none; color:var(--mute); cursor:pointer; font-size:13px; padding:2px 6px; transition:color 0.12s; line-height:1; font-family:'JetBrains Mono',monospace; }
     .food-sitting-del-btn:hover { color:var(--accent); }
     .food-sitting-body { padding:10px 12px 6px; }
+    .food-sitting-out-row { display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap:wrap; }
+    .food-sitting-out-toggle { min-height:32px; padding:5px 12px; font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:700; border:1px solid var(--ink3); background:transparent; color:var(--ink3); cursor:pointer; border-radius:0; transition:all 0.12s; }
+    .food-sitting-out-toggle.on { background:var(--accent); color:var(--paper); border-color:var(--accent); }
+    .food-sitting-out-place { flex:1 1 140px; min-width:0; height:32px; font-family:'Space Grotesk',sans-serif; font-size:14px; padding:5px 8px; border:1px solid rgba(26,24,20,0.2); background:var(--paper); color:var(--ink); outline:none; border-radius:0; box-sizing:border-box; }
+    .food-sitting-out-place:focus { border-color:var(--ink); }
+    .food-sitting-out-place::placeholder { color:var(--mute); }
+    @media (max-width:700px) { .food-sitting-out-toggle { min-height:40px; } .food-sitting-out-place { height:40px; font-size:16px; } }
     .food-sitting-add-btns { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
     .food-sitting-add-kind-btn { padding:5px 12px; font-family:'JetBrains Mono',monospace; font-size:10px; font-weight:700; letter-spacing:0.06em; border:1px dashed rgba(26,24,20,0.3); background:transparent; color:var(--ink3); cursor:pointer; border-radius:4px; transition:all 0.12s; }
     .food-sitting-add-kind-btn:hover { border-color:var(--ink3); color:var(--ink); background:var(--paper2); }

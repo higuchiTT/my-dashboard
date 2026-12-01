@@ -7,6 +7,18 @@ const A = ctx.__app;
 const plain = v => JSON.parse(JSON.stringify(v));
 
 const T = (id, title) => ({ id, title, done: false });
+test('notesCollectPeople: 多い順に並べ、保存済みの名前を足し、空・重複は除く（作者なしの古い所感もOK）', () => {
+  const refs = [{ id: 1, author: '山田 太郎' }, { id: 2 }, { id: '3', author: '鈴木 花子' }, { id: 4, author: '山田 太郎' }, { id: 5, author: ' ' }];
+  assert.deepEqual(plain(A.notesCollectPeople(refs, ['佐藤 次郎', '鈴木 花子', ''])), ['山田 太郎', '鈴木 花子', '佐藤 次郎']);
+  assert.deepEqual(plain(A.notesCollectPeople([], null)), []);
+});
+
+test('notesFilterByAuthor: 名前で絞り込み。未指定なら全件', () => {
+  const refs = [{ id: 1, author: '山田 太郎' }, { id: 2 }, { id: 3, author: '鈴木 花子' }];
+  assert.equal(A.notesFilterByAuthor(refs, null).length, 3);
+  assert.deepEqual(A.notesFilterByAuthor(refs, '山田 太郎').map(r => r.id), [1]);
+});
+
 const fill = o => Object.assign({ tasks: [], shopping: [], subs: [], txs: [], trips: [], meals: [], accounts: [], reflections: [], task_notes: {}, budgets: { base: { total: null, cats: {} }, months: {} }, tx_rules: { rules: [], categories: [] }, seed_flags: {} }, o);
 
 test('todayBucket: 期限切れ / 今日が期限 / 今日やる / 昨日の「今日やる」は失効 / 完了は除外', () => {
@@ -578,6 +590,16 @@ test('suggestFoodDishes: 7日以内に食べた料理は、score が高くても
   assert.equal(result[0].name, '味噌汁');
   assert.equal(result[1].name, 'カレー');
   assert.equal(result[1].recent, true);
+});
+
+test('sittingOutPlace: 全部外食で店名が同じときだけ店名を返す', () => {
+  const A = loadApp();
+  const d = (type, place) => ({ type, place });
+  assert.equal(A.sittingOutPlace({ dishes: [d('out', 'A店'), d('out', ' A店 ')] }), 'A店');
+  assert.equal(A.sittingOutPlace({ dishes: [d('out', 'A店'), d('out', 'B店')] }), '');
+  assert.equal(A.sittingOutPlace({ dishes: [d('out', 'A店'), d('home', '')] }), '');
+  assert.equal(A.sittingOutPlace({ dishes: [d('out', '')] }), '');
+  assert.equal(A.sittingOutPlace({ dishes: [] }), '');
 });
 
 test('presetFoodTags: 同じ名前の過去の料理があれば最新のタグを返す', () => {

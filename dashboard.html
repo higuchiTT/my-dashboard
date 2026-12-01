@@ -15,13 +15,13 @@
   <link rel="stylesheet" href="css/wishlist.css?v=92ce6d61">
   <link rel="stylesheet" href="css/travel.css?v=acc0e59a">
   <link rel="stylesheet" href="css/ui.css?v=9b3587fd">
-  <link rel="stylesheet" href="css/food.css?v=b5c1d3c9">
+  <link rel="stylesheet" href="css/food.css?v=c32240ef">
   <link rel="stylesheet" href="css/misc.css?v=26e025b0">
   <link rel="stylesheet" href="css/todo.css?v=7fccbce1">
   <link rel="stylesheet" href="css/feedback.css?v=b8c1df10">
   <link rel="stylesheet" href="css/accounts.css?v=8517bda7">
   <link rel="stylesheet" href="css/responsive.css?v=0a65d4bd">
-  <link rel="stylesheet" href="css/notes.css?v=8804453f">
+  <link rel="stylesheet" href="css/notes.css?v=61ff14d5">
   <link rel="stylesheet" href="css/food-tags.css?v=4bb375fa">
   <link rel="stylesheet" href="css/food-suggest.css?v=e52a77b3">
   <link rel="stylesheet" href="css/ledger-quick.css?v=2ab0cc32">
@@ -1063,6 +1063,12 @@
         <div class="ui-card notes-input-card" id="notesInputCard">
           <textarea id="notesBodyInput" class="notes-body-ta" placeholder="気づいたこと、思ったことをメモ…" rows="3"
             oninput="notesBodyInput(event)" onkeydown="notesNewBodyKeydown(event)"></textarea>
+          <div class="notes-author-row">
+            <span class="notes-author-lbl">誰の所感</span>
+            <input type="text" id="notesAuthorIn" class="notes-author-in" maxlength="30" placeholder="名前を入力"
+              oninput="_notesRefreshAuthorChips('notesAuthorIn','notesAuthorChips')">
+            <div class="notes-author-chips" id="notesAuthorChips"></div>
+          </div>
           <div class="notes-input-bottom">
             <input type="date" id="notesDateInput" class="notes-date-in">
             <div class="notes-tag-wrap" id="notesInputTagWrap" onclick="document.getElementById('notesTagTextIn').focus()">
@@ -1080,6 +1086,7 @@
           <input type="search" id="notesSearchIn" class="notes-search-in" placeholder="メモ・タグを検索…"
             oninput="setNotesSearch(this.value)">
           <div class="notes-tag-pills-wrap" id="notesTagPills"></div>
+          <div class="notes-tag-pills-wrap notes-author-pills" id="notesAuthorPills"></div>
         </div>
 
         <!-- Mobile calendar (collapsible) -->
@@ -1126,12 +1133,12 @@
 <script src="js/travel.js?v=3f5277c8"></script>
 <script src="js/food/list.js?v=9af18293"></script>
 <script src="js/food/calendar.js?v=7b5233a3"></script>
-<script src="js/food/modal.js?v=b7492f6a"></script>
+<script src="js/food/modal.js?v=030608a6"></script>
 <script src="js/food/popup.js?v=4df3b4fa"></script>
 <script src="js/food/tags.js?v=185b2b09"></script>
 <script src="js/food/catalog.js?v=cde29fd4"></script>
 <script src="js/food/suggest.js?v=a7fa623e"></script>
-<script src="js/notes.js?v=46a4ed85"></script>
+<script src="js/notes.js?v=c1cf4ea1"></script>
 <script src="js/core/utils.js?v=843f163e"></script>
 <script src="js/core/backup.js?v=29fde5f6"></script>
 <script src="js/core/swipe.js?v=91b8b784"></script>

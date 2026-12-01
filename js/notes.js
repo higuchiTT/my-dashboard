@@ -1,10 +1,78 @@
 // ── REFLECTIONS (Notes) ──
 function saveReflections() { localStorage.setItem('reflections', JSON.stringify(reflections)); saveToSupabase(); }
 
+// ── 誰の所感か（author）の純粋関数 ──
+// 人の一覧: 所感に使われた名前（多い順）＋ 端末に保存した名前。重複・空は除く
+function notesCollectPeople(refs, stored) {
+  const count = {}, order = [];
+  (refs || []).forEach(r => {
+    const a = String((r && r.author) || '').trim();
+    if (!a) return;
+    if (!(a in count)) { count[a] = 0; order.push(a); }
+    count[a]++;
+  });
+  order.sort((a, b) => count[b] - count[a]);
+  (stored || []).forEach(s => {
+    const a = String(s || '').trim();
+    if (a && !(a in count)) { count[a] = 0; order.push(a); }
+  });
+  return order;
+}
+function notesFilterByAuthor(list, author) {
+  if (!author) return list;
+  return list.filter(r => String((r && r.author) || '').trim() === author);
+}
+function _notesStoredPeople() {
+  try { const v = JSON.parse(localStorage.getItem('notes_people') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+}
+function _notesRememberAuthor(name) {
+  try {
+    localStorage.setItem('notes_last_author', name || '');
+    if (name) {
+      const list = _notesStoredPeople();
+      if (!list.includes(name)) { list.push(name); localStorage.setItem('notes_people', JSON.stringify(list)); }
+    }
+  } catch (e) {}
+}
+function _notesAuthorChipsHtml(inputId, boxId, current) {
+  const people = notesCollectPeople(reflections, _notesStoredPeople());
+  const cur = (current || '').trim();
+  return `<button type="button" class="ui-pill notes-author-chip${!cur?' active':''}" onclick="event.stopPropagation();notesPickAuthor('${inputId}','${boxId}','')">なし</button>`
+    + people.map(p => `<button type="button" class="ui-pill notes-author-chip${cur===p?' active':''}" onclick="event.stopPropagation();notesPickAuthor('${inputId}','${boxId}',${jsq(p)})">${esc(p)}</button>`).join('');
+}
+function _notesRefreshAuthorChips(inputId, boxId) {
+  const inp = document.getElementById(inputId), box = document.getElementById(boxId);
+  if (box) box.innerHTML = _notesAuthorChipsHtml(inputId, boxId, inp ? inp.value : '');
+}
+function notesPickAuthor(inputId, boxId, name) {
+  const inp = document.getElementById(inputId);
+  if (inp) inp.value = name;
+  _notesRefreshAuthorChips(inputId, boxId);
+}
+function setNotesAuthorFilter(name) {
+  notesFilter.author = (name && notesFilter.author !== name) ? name : null;
+  notesVisibleCount = 50;
+  _renderNotesFilterPills();
+  _renderNotesList();
+  _renderNotesCalendar();
+}
+function notesCardClick(e, id) {
+  if (e.target.closest && e.target.closest('button,a,input,textarea')) return;
+  const sel = window.getSelection ? window.getSelection() : null;
+  if (sel && String(sel.toString()).length) return;
+  startNotesEdit(id);
+}
+
 function renderNotes() {
   // Initialize date input to today if empty
   const dateIn = document.getElementById('notesDateInput');
   if (dateIn && !dateIn.value) dateIn.value = today();
+  const authIn = document.getElementById('notesAuthorIn');
+  if (authIn && !authIn.dataset.init) {
+    authIn.dataset.init = '1';
+    try { authIn.value = localStorage.getItem('notes_last_author') || ''; } catch (e) {}
+  }
+  _notesRefreshAuthorChips('notesAuthorIn', 'notesAuthorChips');
   _renderNotesInputChips();
   _renderNotesFilterPills();
   _renderNotesList();
@@ -110,7 +178,10 @@ function saveNewNote() {
   if (!body) { document.getElementById('notesBodyInput')?.focus(); return; }
   const date = document.getElementById('notesDateInput')?.value || today();
   const now = new Date().toISOString();
+  const author = (document.getElementById('notesAuthorIn')?.value || '').trim();
   const note = { id: crypto.randomUUID(), date, body, tags: [...notesNewTags], createdAt: now, updatedAt: now };
+  if (author) note.author = author;
+  _notesRememberAuthor(author);
   reflections.unshift(note);
   saveReflections();
   // Reset input
@@ -121,6 +192,7 @@ function saveNewNote() {
   notesNewTags = [];
   _renderNotesInputChips();
   _notesHideInputAC();
+  _notesRefreshAuthorChips('notesAuthorIn', 'notesAuthorChips');
   notesVisibleCount = 50;
   _renderNotesFilterPills();
   _renderNotesList();
@@ -163,14 +235,22 @@ function _renderNotesFilterPills() {
   if (!el) return;
   el.innerHTML = `<button class="ui-pill${!notesFilter.tag?' active':''}" onclick="setNotesTagFilter(null)">すべて</button>`
     + topTags.map(t => `<button class="ui-pill${notesFilter.tag===t?' active':''}" onclick="setNotesTagFilter(${jsq(t)})">${esc(t)}</button>`).join('');
+  const ael = document.getElementById('notesAuthorPills');
+  if (ael) {
+    const people = notesCollectPeople(reflections, []);
+    ael.innerHTML = people.length
+      ? `<span class="notes-filter-lbl">人</span><button class="ui-pill${!notesFilter.author?' active':''}" onclick="setNotesAuthorFilter(null)">すべて</button>`
+        + people.map(p => `<button class="ui-pill${notesFilter.author===p?' active':''}" onclick="setNotesAuthorFilter(${jsq(p)})">${esc(p)}</button>`).join('')
+      : '';
+  }
 }
 
 function _getFilteredReflections() {
-  let list = reflections.slice();
+  let list = notesFilterByAuthor(reflections.slice(), notesFilter.author);
   if (notesFilter.tag) list = list.filter(r => (r.tags||[]).includes(notesFilter.tag));
   if (notesFilter.search) {
     const q = notesFilter.search.toLowerCase();
-    list = list.filter(r => (r.body||'').toLowerCase().includes(q) || (r.tags||[]).some(t => t.toLowerCase().includes(q)));
+    list = list.filter(r => (r.body||'').toLowerCase().includes(q) || (r.author||'').toLowerCase().includes(q) || (r.tags||[]).some(t => t.toLowerCase().includes(q)));
   }
   return list;
 }
@@ -189,7 +269,7 @@ function _renderNotesList() {
     return (b.createdAt||'') < (a.createdAt||'') ? -1 : 1;
   });
   if (list.length === 0) {
-    const msg = (notesFilter.tag || notesFilter.search)
+    const msg = (notesFilter.tag || notesFilter.search || notesFilter.author)
       ? '該当するメモはありません'
       : 'まだメモがありません。気づいたことを書いてみましょう';
     el.innerHTML = `<div class="notes-empty">${esc(msg)}</div>`;
@@ -250,6 +330,12 @@ function _notesRenderCard(r) {
       <div class="notes-edit-area">
         <textarea class="notes-edit-body-ta" id="notesEditBodyInput" oninput="notesBodyInput(event)"
           onkeydown="notesEditBodyKeydown(event,'${esc(String(r.id))}')">${esc(r.body||'')}</textarea>
+        <div class="notes-author-row">
+          <span class="notes-author-lbl">誰の所感</span>
+          <input type="text" class="notes-author-in" id="notesEditAuthorIn" maxlength="30" placeholder="名前を入力" value="${esc(r.author||'')}"
+            oninput="_notesRefreshAuthorChips('notesEditAuthorIn','notesEditAuthorChips')">
+          <div class="notes-author-chips" id="notesEditAuthorChips">${_notesAuthorChipsHtml('notesEditAuthorIn','notesEditAuthorChips',r.author||'')}</div>
+        </div>
         <div class="notes-edit-bottom">
           <input type="date" class="notes-edit-date-in" id="notesEditDateInput" value="${esc(r.date||'')}">
           <div class="notes-tag-wrap" id="notesEditTagWrap" onclick="event.stopPropagation();document.getElementById('notesEditTagTextIn')?.focus()">
@@ -272,12 +358,13 @@ function _notesRenderCard(r) {
   const tagsHtml = (r.tags||[]).length
     ? `<div class="notes-card-tags">${(r.tags||[]).map(t=>`<button class="notes-card-tag${notesFilter.tag===t?' active':''}" onclick="event.stopPropagation();setNotesTagFilter(${jsq(t)})">${esc(t)}</button>`).join('')}</div>`
     : '';
-  return `<div class="notes-card notes-card-pos" id="notes-card-${esc(String(r.id))}">
+  const authorHtml = (r.author||'').trim() ? `<span class="notes-card-author">${esc(String(r.author).trim())}</span>` : '';
+  return `<div class="notes-card notes-card-pos notes-card-click" id="notes-card-${esc(String(r.id))}" onclick="notesCardClick(event,'${esc(String(r.id))}')">
     <div class="notes-card-header">
-      <span class="notes-card-time">${esc(time)}${edited}</span>
+      ${authorHtml}<span class="notes-card-time">${esc(time)}${edited}</span>
+      <button class="notes-card-edit-btn" onclick="event.stopPropagation();startNotesEdit('${esc(String(r.id))}')" aria-label="編集" title="編集">✎</button>
       <button class="notes-card-more-btn" onclick="event.stopPropagation();notesToggleMenu('${esc(String(r.id))}')" aria-label="メニュー">…</button>
       <div class="notes-card-menu" id="notes-menu-${esc(String(r.id))}" onclick="event.stopPropagation()">
-        <button onclick="event.stopPropagation();startNotesEdit('${esc(String(r.id))}')">編集</button>
         <button class="danger" onclick="event.stopPropagation();notesShowDelConfirm('${esc(String(r.id))}')">削除</button>
       </div>
     </div>
@@ -335,10 +422,14 @@ function saveNotesEdit(id) {
   r.body = body;
   r.date = date;
   r.tags = [...notesEditTags];
+  const author = (document.getElementById('notesEditAuthorIn')?.value || '').trim();
+  if (author) r.author = author; else delete r.author;
+  _notesRememberAuthor(author);
   r.updatedAt = new Date().toISOString();
   notesEditId = null;
   notesEditTags = [];
   saveReflections();
+  _renderNotesFilterPills();
   _renderNotesList();
   _renderNotesCalendar();
 }
