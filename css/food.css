@@ -65,7 +65,8 @@
     .food-cal-type-pill { font-family:'JetBrains Mono',monospace; font-size:9px; padding:1px 5px; border-radius:10px; font-weight:600; }
     .food-cal-type-pill.home { background:rgba(241,236,226,0.95); color:var(--ok); border:1px solid rgba(90,107,58,0.2); }
     .food-cal-type-pill.deli { background:rgba(241,230,210,0.95); color:var(--warn); border:1px solid rgba(163,106,24,0.25); }
-    .food-cal-type-pill.out  { background:rgba(220,210,240,0.7); color:#6b45a0; border:1px solid rgba(107,69,160,0.2); }
+    .food-cal-type-pill.take { background:rgba(214,232,230,0.8); color:#2f6f73; border:1px solid rgba(47,111,115,0.25); }
+    .food-cal-type-pill.out { background:rgba(220,210,240,0.7); color:#6b45a0; border:1px solid rgba(107,69,160,0.2); }
     .food-cal-trip-badges { position:absolute; bottom:2px; left:2px; right:2px; display:flex; flex-direction:column; gap:1px; z-index:3; }
     .food-cal-trip-badge { font-family:'Space Grotesk',sans-serif; font-size:10px; font-weight:700; padding:1px 3px; background:var(--accent); color:#fff; border-radius:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border:none; cursor:pointer; display:block; width:100%; text-align:left; line-height:1.4; box-sizing:border-box; }
     .food-cal-trip-badge:hover { background:var(--ink); }
@@ -101,7 +102,8 @@
     .food-detail-dish-pill { font-family:'JetBrains Mono',monospace; font-size:10px; padding:3px 8px; border-radius:10px; font-weight:600; }
     .food-detail-dish-pill.home { background:rgba(90,107,58,0.12); color:var(--ok); }
     .food-detail-dish-pill.deli { background:rgba(163,106,24,0.1); color:var(--warn); }
-    .food-detail-dish-pill.out  { background:rgba(107,69,160,0.1); color:#6b45a0; }
+    .food-detail-dish-pill.take { background:rgba(47,111,115,0.1); color:#2f6f73; }
+    .food-detail-dish-pill.out { background:rgba(107,69,160,0.1); color:#6b45a0; }
     .food-detail-dish-place { font-family:'Space Grotesk',sans-serif; font-size:13px; color:var(--ink3); }
     .food-detail-dish-link { color:var(--ink3); text-decoration:none; font-size:13px; display:inline-flex; align-items:center; gap:4px; }
     .food-detail-dish-link:hover { color:var(--accent); }
@@ -137,18 +139,18 @@
     .food-sitting-section { border:1.5px solid rgba(26,24,20,0.12); border-radius:6px; margin-bottom:10px; overflow:hidden; }
     .food-sitting-hdr { display:flex; align-items:center; padding:10px 14px; background:var(--paper2); border-bottom:1px solid rgba(26,24,20,0.1); gap:8px; }
     .food-sitting-kind-label { font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--accent); flex:1; }
-    .food-sitting-del-btn { background:transparent; border:none; color:var(--mute); cursor:pointer; font-size:13px; padding:2px 6px; transition:color 0.12s; line-height:1; font-family:'JetBrains Mono',monospace; }
+    .food-sitting-del-btn { min-width:32px; min-height:32px; display:inline-flex; align-items:center; justify-content:center; background:transparent; border:none; color:var(--mute); cursor:pointer; font-size:13px; padding:2px 6px; transition:color 0.12s; line-height:1; font-family:'JetBrains Mono',monospace; }
     .food-sitting-del-btn:hover { color:var(--accent); }
     .food-sitting-body { padding:10px 12px 6px; }
+    .food-sitting-num { font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:700; color:var(--accent); margin-left:8px; }
     .food-sitting-out-row { display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap:wrap; }
     .food-sitting-out-toggle { min-height:32px; padding:5px 12px; font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:700; border:1px solid var(--ink3); background:transparent; color:var(--ink3); cursor:pointer; border-radius:0; transition:all 0.12s; }
     .food-sitting-out-toggle.on { background:var(--accent); color:var(--paper); border-color:var(--accent); }
     .food-sitting-out-place { flex:1 1 140px; min-width:0; height:32px; font-family:'Space Grotesk',sans-serif; font-size:14px; padding:5px 8px; border:1px solid rgba(26,24,20,0.2); background:var(--paper); color:var(--ink); outline:none; border-radius:0; box-sizing:border-box; }
     .food-sitting-out-place:focus { border-color:var(--ink); }
     .food-sitting-out-place::placeholder { color:var(--mute); }
-    @media (max-width:700px) { .food-sitting-out-toggle { min-height:40px; } .food-sitting-out-place { height:40px; font-size:16px; } }
     .food-sitting-add-btns { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
-    .food-sitting-add-kind-btn { padding:5px 12px; font-family:'JetBrains Mono',monospace; font-size:10px; font-weight:700; letter-spacing:0.06em; border:1px dashed rgba(26,24,20,0.3); background:transparent; color:var(--ink3); cursor:pointer; border-radius:4px; transition:all 0.12s; }
+    .food-sitting-add-kind-btn { min-height:32px; padding:5px 12px; font-family:'JetBrains Mono',monospace; font-size:10px; font-weight:700; letter-spacing:0.06em; border:1px dashed rgba(26,24,20,0.3); background:transparent; color:var(--ink3); cursor:pointer; border-radius:4px; transition:all 0.12s; }
     .food-sitting-add-kind-btn:hover { border-color:var(--ink3); color:var(--ink); background:var(--paper2); }
     .food-dish-row { display:flex; gap:8px; align-items:flex-start; padding:10px 12px; background:var(--paper2); border:1px solid rgba(26,24,20,0.1); margin-bottom:6px; border-radius:4px; }
     .food-dish-fields { display:flex; flex-direction:column; gap:6px; flex:1; min-width:0; }
@@ -157,11 +159,13 @@
     .food-dish-name:focus { border-color:var(--ink); }
     .food-dish-name::placeholder { color:var(--mute); }
     .food-type-toggle { display:flex; flex-shrink:0; }
-    .food-type-btn { padding:5px 10px; font-family:'JetBrains Mono',monospace; font-size:10px; font-weight:700; border:1px solid var(--ink3); background:transparent; color:var(--ink3); cursor:pointer; transition:all 0.12s; }
+    .food-type-btn { min-height:32px; padding:5px 10px; font-family:'JetBrains Mono',monospace; font-size:10px; font-weight:700; border:1px solid var(--ink3); background:transparent; color:var(--ink3); cursor:pointer; transition:all 0.12s; }
     .food-type-btn:not(:last-child) { border-right:none; }
     .food-type-btn.active-home { background:var(--ok); color:var(--paper); border-color:var(--ok); }
     .food-type-btn.active-deli { background:var(--warn); color:var(--paper); border-color:var(--warn); }
-    .food-type-btn.active-out  { background:var(--accent); color:var(--paper); border-color:var(--accent); }
+    .food-type-btn.active-take { background:#2f6f73; color:var(--paper); border-color:#2f6f73; }
+    .food-type-btn.active-out { background:var(--accent); color:var(--paper); border-color:var(--accent); }
+    @media (max-width:700px) { .food-sitting-out-toggle { min-height:40px; } .food-sitting-out-place { height:40px; font-size:16px; } .food-type-btn, .food-sitting-add-kind-btn, .food-sitting-del-btn { min-height:40px; } .food-sitting-del-btn { min-width:40px; } .food-dish-row-top { flex-wrap:wrap; } .food-dish-name { flex:1 1 100%; width:auto; font-size:16px; } .food-type-toggle { width:100%; } .food-type-btn { flex:1; padding:5px 4px; } }
     .food-dish-extra { display:flex; gap:6px; flex-wrap:wrap; }
     .food-dish-place { font-family:'Space Grotesk',sans-serif; font-size:13px; padding:5px 8px; border:1px solid rgba(26,24,20,0.2); background:var(--paper); color:var(--ink); outline:none; width:160px; min-width:0; border-radius:0; }
     .food-dish-url { font-family:'Space Grotesk',sans-serif; font-size:13px; padding:5px 8px; border:1px solid rgba(26,24,20,0.2); background:var(--paper); color:var(--ink); outline:none; width:220px; min-width:0; border-radius:0; }
@@ -217,7 +221,8 @@
     .food-popup-dish-pill { font-family:'JetBrains Mono',monospace; font-size:10px; padding:3px 9px; border-radius:10px; font-weight:600; }
     .food-popup-dish-pill.home { background:rgba(90,107,58,0.12); color:var(--ok); }
     .food-popup-dish-pill.deli { background:rgba(163,106,24,0.1); color:var(--warn); }
-    .food-popup-dish-pill.out  { background:rgba(107,69,160,0.1); color:#6b45a0; }
+    .food-popup-dish-pill.take { background:rgba(47,111,115,0.1); color:#2f6f73; }
+    .food-popup-dish-pill.out { background:rgba(107,69,160,0.1); color:#6b45a0; }
     .food-popup-dish-place { font-family:'Space Grotesk',sans-serif; font-size:14px; color:var(--ink3); }
     .food-popup-dish-link { color:var(--ink3); text-decoration:none; font-size:14px; display:inline-flex; align-items:center; gap:4px; }
     .food-popup-dish-link:hover { color:var(--accent); }

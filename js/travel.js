@@ -1402,10 +1402,10 @@ function _reviewDayPhotosHTML(t, ds) {
 function _reviewMealItemHTML(meal) {
   const mid = esc(String(meal.id));
   const dishes = (meal.sittings || []).flatMap(s => {
-    const kindLabel = (typeof KIND_LABELS !== 'undefined' && KIND_LABELS[s.kind]) || s.kind;
+    const kindLabel = (typeof sittingKindLabel === 'function') ? sittingKindLabel(meal.sittings, s) : s.kind;
     return (s.dishes || []).filter(d => d.name).map(d => {
       let label = kindLabel + ' ' + d.name;
-      if (d.type === 'out' && d.place) label += '（' + d.place + '）';
+      if ((d.type === 'out' || d.type === 'take') && d.place) label += '（' + d.place + '）';
       return label;
     });
   });

@@ -857,7 +857,7 @@ function _openFoodModalWithDish(name, tags, recipeUrl) {
   const st = _foodModalState;
   if (!st) return false;
   const kind = guessKindByHour();
-  let sit = (st.sittings || []).find(x => x.kind === kind);
+  let sit = (st.sittings || []).filter(x => x.kind === kind).pop();
   if (!sit) {
     sit = { id: crypto.randomUUID(), kind, dishes: [] };
     st.sittings.push(sit);

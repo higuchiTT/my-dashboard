@@ -221,7 +221,7 @@ function renderHome() {
   for(let i=0;i<14;i++){const d=new Date(startFoodDate);d.setDate(d.getDate()+i);foodDates.push(localDate(d));}
   const mealMap = {};
   meals.forEach(m=>{if(foodDates.includes(m.date))mealMap[m.date]=m;});
-  const kindOrder14 = ['breakfast','lunch','dinner','snack'];
+  const kindOrder14 = ['breakfast','lunch','dinner','latenight','snack'];
   const cellsHTML = foodDates.map(ds=>{
     const dt = new Date(ds+'T00:00:00');
     const isToday = ds===todayStr;
@@ -247,11 +247,12 @@ function renderHome() {
       <div class="hm-food-dots">${dotsHTML}</div>
     </div>`;
   }).join('');
-  let eatCount=0,homeCook=0,deliEat=0,outEat=0;
-  foodDates.forEach(ds=>{const m=mealMap[ds];if(!m)return;(m.sittings||[]).forEach(s=>{eatCount++;const hasOut=(s.dishes||[]).some(d=>d.type==='out');const hasDeli=(s.dishes||[]).some(d=>d.type==='deli');if(hasOut)outEat++;else if(hasDeli)deliEat++;else homeCook++;});});
+  let eatCount=0,homeCook=0,deliEat=0,takeEat=0,outEat=0;
+  foodDates.forEach(ds=>{const m=mealMap[ds];if(!m)return;(m.sittings||[]).forEach(s=>{eatCount++;const hasOut=(s.dishes||[]).some(d=>d.type==='out');const hasTake=(s.dishes||[]).some(d=>d.type==='take');const hasDeli=(s.dishes||[]).some(d=>d.type==='deli');if(hasOut)outEat++;else if(hasTake)takeEat++;else if(hasDeli)deliEat++;else homeCook++;});});
   const foodEl = document.getElementById('homeFoodCard');
   if(foodEl){
     const deliPart = deliEat > 0 ? ` / 総菜 ${deliEat}` : '';
+    const takePart = takeEat > 0 ? ` / テイクアウト ${takeEat}` : '';
     foodEl.innerHTML = `<div class="hm-card">
       <div class="hm-card-hdr" onclick="nav('food')">
         <div class="hm-card-hdr-left">
@@ -262,7 +263,7 @@ function renderHome() {
       </div>
       <div class="hm-card-body">
         <div class="hm-food-grid" id="homeFoodGrid">${cellsHTML}</div>
-        <div class="hm-food-summary">2週間で食事 ${eatCount} 回（自炊 ${homeCook}${deliPart} / 外食 ${outEat}）</div>
+        <div class="hm-food-summary">2週間で食事 ${eatCount} 回（自炊 ${homeCook}${deliPart}${takePart} / 外食 ${outEat}）</div>
       </div>
     </div>`;
     fillSignedUrls(document.getElementById('homeFoodGrid'));

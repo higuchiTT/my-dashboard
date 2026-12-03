@@ -2,41 +2,53 @@
 // 食事（sitting）の料理がすべて外食で、店名が同じ（空でない）ならその店名を返す。そうでなければ ''
 function sittingOutPlace(sit) {
   const dishes = (sit && sit.dishes) || [];
-  if (!dishes.length || !dishes.every(d => d.type === 'out')) return '';
+  if (!dishes.length || !dishes.every(d => d.type === 'out' || d.type === 'take')) return '';
+  if (!dishes.every(d => d.type === dishes[0].type)) return '';
   const first = (dishes[0].place || '').trim();
   if (!first) return '';
   return dishes.every(d => (d.place || '').trim() === first) ? first : '';
 }
 
-function _newFoodDish(sit) {
-  const out = !!(sit && sit.eatOut);
-  return { id: crypto.randomUUID(), name: '', type: out ? 'out' : 'home', place: out ? (sit.outPlace || '') : '', recipeUrl: '', note: '', tags: [], photos: [] };
+// 食事の一括モード 'out' | 'take' | ''（古いデータ eatOut:true は外食）
+function sittingBulkType(sit) {
+  if (!sit || !sit.eatOut) return '';
+  return sit.bulkType === 'take' ? 'take' : 'out';
 }
 
-// 食事ごとの外食設定を、各料理の type/place に書き込む（既存の集計・表示はこれを読む）
+function _newFoodDish(sit) {
+  const bulk = sittingBulkType(sit);
+  return { id: crypto.randomUUID(), name: '', type: bulk || 'home', place: bulk ? (sit.outPlace || '') : '', recipeUrl: '', note: '', tags: [], photos: [] };
+}
+
+// 食事ごとの外食／テイクアウト設定を、各料理の type/place に書き込む（既存の集計・表示はこれを読む）
 function _applySittingOut(sit) {
-  if (!sit || !sit.eatOut) return;
-  (sit.dishes || []).forEach(d => { d.type = 'out'; d.place = sit.outPlace || ''; });
+  const bulk = sittingBulkType(sit);
+  if (!bulk) return;
+  (sit.dishes || []).forEach(d => { d.type = bulk; d.place = sit.outPlace || ''; });
 }
 
 function _normalizeSittingsOut(state) {
   (state.sittings || []).forEach(sit => {
     const p = sittingOutPlace(sit);
     sit.eatOut = !!p;
+    sit.bulkType = p ? sit.dishes[0].type : '';
     sit.outPlace = p;
   });
 }
 
-function toggleFoodSittingOut(sittingId) {
+// type は 'out' | 'take'。同じ側をもう一度押すと解除、もう片方を押すと切り替え
+function toggleFoodSittingOut(sittingId, type) {
   if (!_foodModalState) return;
+  type = type === 'take' ? 'take' : 'out';
   _collectModalInputs();
   const sit = (_foodModalState.sittings||[]).find(s => String(s.id) === String(sittingId));
   if (!sit) return;
-  if (sit.eatOut) {
+  if (sittingBulkType(sit) === type) {
     sit.eatOut = false; // 各料理の種類・店名はそのまま残す
   } else {
     sit.eatOut = true;
-    const known = (sit.dishes||[]).find(d => d.type === 'out' && (d.place||'').trim());
+    sit.bulkType = type;
+    const known = (sit.dishes||[]).find(d => (d.type === 'out' || d.type === 'take') && (d.place||'').trim());
     sit.outPlace = sit.outPlace || (known ? known.place.trim() : '');
     _applySittingOut(sit);
   }
@@ -89,8 +101,7 @@ function renderFoodModalBody() {
   if (!_foodModalState) return;
   const s = _foodModalState;
   const sortedSittings = (s.sittings||[]).slice().sort((a,b)=>KIND_ORDER.indexOf(a.kind)-KIND_ORDER.indexOf(b.kind));
-  const usedKinds = new Set(sortedSittings.map(sit=>sit.kind));
-  const missedKinds = KIND_ORDER.filter(k=>!usedKinds.has(k));
+  const missedKinds = KIND_ORDER.slice(); // 同じ区分も何回でも追加できる
 
   const sittingsHTML = sortedSittings.map(sit => foodSittingSectionHTML(sit)).join('');
   const addKindBtns = missedKinds.map(k =>
@@ -134,18 +145,23 @@ function foodSittingSectionHTML(sit) {
   const dishes = sit.dishes || [];
   const dishesHTML = dishes.map((d, i) => foodDishRowHTML(sit.id, d, i)).join('');
   const sid = esc(String(sit.id));
+  const bulk = sittingBulkType(sit);
+  const _lbl = sittingKindLabel((_foodModalState && _foodModalState.sittings) || [], sit);
+  const numLabel = _lbl !== (KIND_LABELS[sit.kind] || sit.kind) ? _lbl : '';
   const kindPillsHTML = KIND_ORDER.map(k =>
     `<button class="food-sitting-kind-pill${sit.kind === k ? ' active' : ''}" onclick="event.stopPropagation();changeFoodSittingKind('${sid}',${jsq(k)})">${esc(KIND_LABELS[k])}</button>`
   ).join('');
   return `<div class="food-sitting-section" id="foodSitting-${esc(sit.id)}">
     <div class="food-sitting-hdr">
       <div class="food-sitting-kind-pills">${kindPillsHTML}</div>
+      ${numLabel ? `<span class="food-sitting-num">${esc(numLabel)}</span>` : ''}
       <button class="food-sitting-del-btn" onclick="event.stopPropagation();removeFoodSitting('${sid}')" title="このセクションを削除">✕</button>
     </div>
     <div class="food-sitting-body">
       <div class="food-sitting-out-row">
-        <button type="button" class="food-sitting-out-toggle${sit.eatOut ? ' on' : ''}" onclick="event.stopPropagation();toggleFoodSittingOut('${sid}')">外食${sit.eatOut ? ' ✓' : ''}</button>
-        ${sit.eatOut ? `<input type="text" class="food-sitting-out-place" id="foodSittingOutPlace-${esc(sit.id)}" value="${esc(sit.outPlace || '')}" placeholder="店名（この食事の全部の料理）"
+        <button type="button" class="food-sitting-out-toggle${bulk === 'take' ? ' on' : ''}" onclick="event.stopPropagation();toggleFoodSittingOut('${sid}','take')">テイクアウト${bulk === 'take' ? ' ✓' : ''}</button>
+        <button type="button" class="food-sitting-out-toggle${bulk === 'out' ? ' on' : ''}" onclick="event.stopPropagation();toggleFoodSittingOut('${sid}','out')">外食${bulk === 'out' ? ' ✓' : ''}</button>
+        ${bulk ?`<input type="text" class="food-sitting-out-place" id="foodSittingOutPlace-${esc(sit.id)}" value="${esc(sit.outPlace || '')}" placeholder="店名（この食事の全部の料理）"
           oninput="foodSittingOutPlaceInput('${sid}',this.value)" onclick="event.stopPropagation()">` : ''}
       </div>
       <div id="foodDishList-${esc(sit.id)}">${dishesHTML}</div>
@@ -159,21 +175,7 @@ function changeFoodSittingKind(sittingId, newKind) {
   _collectModalInputs();
   const sit = (_foodModalState.sittings||[]).find(s => String(s.id) === String(sittingId));
   if (!sit || sit.kind === newKind) return;
-  const existing = (_foodModalState.sittings||[]).find(s => s.kind === newKind && String(s.id) !== String(sittingId));
-  if (!existing) {
-    sit.kind = newKind;
-    renderFoodModalBody();
-    return;
-  }
-  // Merge: move non-empty dishes (name or photos or tags or note) to existing sitting
-  const dishesToMove = (sit.dishes||[]).filter(d =>
-    (d.name||'').trim() || (d.photos||[]).length > 0 || (d.tags||[]).length > 0 || (d.note||'').trim()
-  );
-  if (dishesToMove.length > 0) {
-    existing.dishes = [...(existing.dishes||[]), ...dishesToMove];
-    _applySittingOut(existing);
-  }
-  _foodModalState.sittings = (_foodModalState.sittings||[]).filter(s => String(s.id) !== String(sittingId));
+  sit.kind = newKind;
   renderFoodModalBody();
 }
 
@@ -181,8 +183,9 @@ function foodDishRowHTML(sittingId, d, i) {
   const sitOut = !!((_foodModalState && _foodModalState.sittings || []).find(s => String(s.id) === String(sittingId)) || {}).eatOut;
   const isOut = d.type === 'out';
   const isDeli = d.type === 'deli';
-  const showPlace = !sitOut && (isOut || isDeli);
-  const showUrl = (!isOut && !isDeli) || !!(d.recipeUrl || '').trim();
+  const isTake = d.type === 'take';
+  const showPlace = !sitOut && (isOut || isDeli || isTake);
+  const showUrl = (!isOut && !isDeli && !isTake) || !!(d.recipeUrl || '').trim();
   const sid = esc(String(sittingId));
   const did = esc(String(d.id));
   const photosHTML = foodDishPhotoThumbsHTML(sittingId, d);
@@ -190,7 +193,8 @@ function foodDishRowHTML(sittingId, d, i) {
   const typeHome = (d.type === 'home' || !d.type) ? ' active-home' : '';
   const typeDeli = isDeli ? ' active-deli' : '';
   const typeOut  = isOut  ? ' active-out'  : '';
-  const placePlaceholder = isOut ? '店名' : '買った店（任意）';
+  const typeTake = isTake ? ' active-take' : '';
+  const placePlaceholder = (isOut || isTake) ? '店名' : '買った店（任意）';
   return `<div class="food-dish-row" id="foodDish-${sid}-${i}"
     onclick="_setFocusDishId('${did}')"
     onfocus="_setFocusDishId('${did}')" tabindex="-1">
@@ -203,6 +207,7 @@ function foodDishRowHTML(sittingId, d, i) {
         ${sitOut ? '' : `<div class="food-type-toggle">
           <button class="food-type-btn${typeHome}" onclick="event.stopPropagation();setFoodDishType('${sid}','${did}','home')">自炊</button>
           <button class="food-type-btn${typeDeli}" onclick="event.stopPropagation();setFoodDishType('${sid}','${did}','deli')">総菜</button>
+          <button class="food-type-btn${typeTake}" onclick="event.stopPropagation();setFoodDishType('${sid}','${did}','take')">テイクアウト</button>
           <button class="food-type-btn${typeOut}"  onclick="event.stopPropagation();setFoodDishType('${sid}','${did}','out')">外食</button>
         </div>`}
       </div>
@@ -429,7 +434,6 @@ function setFoodDishType(sittingId, dishId, type) {
 function addFoodSitting(kind) {
   if (!_foodModalState) return;
   _collectModalInputs();
-  if ((_foodModalState.sittings||[]).some(s=>s.kind===kind)) return; // already exists
   const newSitting = { id: crypto.randomUUID(), kind, dishes: [{ id: crypto.randomUUID(), name: '', type: 'home', place: '', recipeUrl: '', note: '', tags: [], photos: [] }] };
   _foodModalState.sittings.push(newSitting);
   renderFoodModalBody();
@@ -527,10 +531,10 @@ function saveFoodModal() {
   };
   const other = meals.find(m => m.date === meal.date && String(m.id) !== String(meal.id));
   if (other) {
-    // Merge sittings by kind
+    // Merge sittings by id（同じ区分でも別の食事として残す）
     const mergedSittings = [...(other.sittings||[])];
     for (const s of meal.sittings) {
-      const existing = mergedSittings.find(es => es.kind === s.kind);
+      const existing = mergedSittings.find(es => String(es.id) === String(s.id));
       if (existing) {
         existing.dishes = [...(existing.dishes||[]), ...(s.dishes||[])];
       } else {

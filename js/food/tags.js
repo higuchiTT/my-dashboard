@@ -149,7 +149,6 @@ function _renderFoodTagList(container) {
 function _renderFoodTagDetail(container) {
   const tag = _foodTagsActiveTag;
   const q = foodSearch.trim().toLowerCase();
-  const KIND_SHORT = { breakfast: '朝', lunch: '昼', dinner: '夕', snack: '軽' };
   const placeholderSVG = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 .55.45 1 1 1h3c.55 0 1 .45 1 1v4"/><path d="M21 22v-2"/></svg>`;
 
   // Collect dishes with this tag
@@ -186,10 +185,10 @@ function _renderFoodTagDetail(container) {
   const cards = items.map(({ meal, sitting, dish }) => {
     const d = new Date(meal.date + 'T00:00:00');
     const dateLabel = `${d.getMonth() + 1}/${d.getDate()}`;
-    const kindShort = KIND_SHORT[sitting.kind] || sitting.kind;
-    const typeLabel = dish.type==='out' ? '外食' : dish.type==='deli' ? '総菜' : '自炊';
-    const typeCls   = dish.type==='out' ? 'out'  : dish.type==='deli' ? 'deli'  : 'home';
-    const placeLabel = (dish.type==='out'||dish.type==='deli') && dish.place ? `@${dish.place}` : '';
+    const kindShort = sittingKindLabel(meal.sittings, sitting, true);
+    const typeLabel = dish.type==='out' ? '外食' : dish.type==='take' ? 'テイクアウト' : dish.type==='deli' ? '総菜' : '自炊';
+    const typeCls   = dish.type==='out' ? 'out'  : dish.type==='take' ? 'take' : dish.type==='deli' ? 'deli'  : 'home';
+    const placeLabel = (dish.type==='out'||dish.type==='deli'||dish.type==='take') &&dish.place ? `@${dish.place}` : '';
     const mealId = esc(String(meal.id));
     const dishId = esc(String(dish.id));
     const firstPhoto = (dish.photos || [])[0];

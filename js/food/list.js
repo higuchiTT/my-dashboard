@@ -1,6 +1,19 @@
 // ── FOOD ──
-const KIND_ORDER = ['breakfast','lunch','dinner','snack'];
-const KIND_LABELS = { breakfast:'朝食', lunch:'昼食', dinner:'夕食', snack:'軽食' };
+const KIND_ORDER = ['breakfast','lunch','dinner','latenight','snack'];
+const KIND_LABELS = { breakfast:'朝食', lunch:'昼食', dinner:'夕食', latenight:'夜食', snack:'軽食' };
+const KIND_SHORT = { breakfast:'朝', lunch:'昼', dinner:'夕', latenight:'夜', snack:'軽' };
+
+// 区分の表示名。同じ区分が同じ日に2つ以上あるときだけ ①②… を付ける（配列順＝記録した順）
+function sittingKindLabel(sittings, sit, short) {
+  const names = short ? KIND_SHORT : KIND_LABELS;
+  const base = names[sit && sit.kind] || (sit && sit.kind) || '';
+  const same = (sittings || []).filter(s => s.kind === sit.kind);
+  if (same.length < 2) return base;
+  const n = same.findIndex(s => s === sit || (s.id != null && s.id === sit.id)) + 1;
+  if (n < 1) return base;
+  const circled = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
+  return base + (n <= circled.length ? circled[n - 1] : `(${n})`);
+}
 
 function migrateMealV2(m) {
   if (m && m.v === 2) return m;
@@ -35,13 +48,18 @@ function _sittingIsOut(sitting) {
   return (sitting.dishes || []).some(d => d.type === 'out');
 }
 
-function _sittingIsDeli(sitting) {
-  return (sitting.dishes || []).some(d => d.type === 'deli') &&
+function _sittingIsTake(sitting) {
+  return (sitting.dishes || []).some(d => d.type === 'take') &&
          !(sitting.dishes || []).some(d => d.type === 'out');
 }
 
+function _sittingIsDeli(sitting) {
+  return (sitting.dishes || []).some(d => d.type === 'deli') &&
+         !(sitting.dishes || []).some(d => d.type === 'out' || d.type === 'take');
+}
+
 function _sittingIsHome(sitting) {
-  return !_sittingIsOut(sitting) && !_sittingIsDeli(sitting);
+  return !_sittingIsOut(sitting) && !_sittingIsTake(sitting) && !_sittingIsDeli(sitting);
 }
 
 function _allMealPhotos(meal) {
@@ -53,8 +71,9 @@ function _allMealPhotoPaths(meal) {
 }
 
 function guessKindByHour() {
-  // 新しく記録するときの食事の種類。いちばん多い夕食を既定にする（ユーザーの要望）
-  return 'dinner';
+  // 新しく記録するときの食事の種類。いちばん多い夕食を既定にし、22時〜翌4時だけ夜食にする
+  const h = new Date().getHours();
+  return (h >= 22 || h < 4) ? 'latenight' : 'dinner';
 }
 
 let foodFilter = 'all';
@@ -188,8 +207,7 @@ function renderFoodList() {
   if (!container) return;
 
   const days7 = '日月火水木金土'.split('');
-  const DISP_ORDER = ['breakfast','lunch','dinner','snack'];
-  const KIND_SHORT = { breakfast:'朝', lunch:'昼', dinner:'夕', snack:'軽' };
+  const DISP_ORDER = KIND_ORDER;
   const todayStr = localDate();
   const q = foodSearch.trim().toLowerCase();
 
@@ -349,10 +367,10 @@ function renderFoodList() {
 
         // Build sitting groups
         mealsColHTML = sorted.map(s => {
-          const kShort = KIND_SHORT[s.kind]||s.kind;
+          const kShort = sittingKindLabel(mealRec.sittings, s, true);
           const dishParts = s.dishes.map(dish => {
             const isOut = dish.type==='out';
-            const showPlace = (isOut || dish.type==='deli') && dish.place;
+            const showPlace = (isOut || dish.type==='deli' || dish.type==='take') && dish.place;
             const placeHTML = showPlace ? ` <span class="food-day-place">@${esc(dish.place)}</span>` : '';
             const tags = dish.tags||[];
             const tagsShown = tags.slice(0,2);
@@ -392,12 +410,12 @@ function renderFoodList() {
         const MAX_MOB_LINES = hasMobPhotos ? 4 : 5;
 
         const allMobDishLines = [];
-        for (const s of sorted) { const kShort = KIND_SHORT[s.kind]||s.kind; s.dishes.forEach((dish, i) => allMobDishLines.push({kShort, dish, isFirst: i===0})); }
+        for (const s of sorted) { const kShort = sittingKindLabel(mealRec.sittings, s, true); s.dishes.forEach((dish, i) => allMobDishLines.push({kShort, dish, isFirst: i===0})); }
         const visibleMobLines = allMobDishLines.length > MAX_MOB_LINES ? allMobDishLines.slice(0, MAX_MOB_LINES - 1) : allMobDishLines;
         const hiddenMobCount = allMobDishLines.length - visibleMobLines.length;
 
         let mobNamesHTML = visibleMobLines.map(({kShort, dish, isFirst}) => {
-          const showPlace = (dish.type==='out' || dish.type==='deli') && dish.place;
+          const showPlace = (dish.type==='out' || dish.type==='deli' || dish.type==='take') && dish.place;
           const placeHTML = showPlace ? `<span class="food-day-mob-place">${esc(dish.place)}</span>` : '';
           return `<div class="food-day-mob-line"><span class="food-day-mob-kind${isFirst?'':' is-dim'}">${esc(kShort)}</span><span class="food-day-mob-name">${esc(dish.name||'（名前なし）')}${placeHTML}</span></div>`;
         }).join('');

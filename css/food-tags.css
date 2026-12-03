@@ -55,7 +55,8 @@
     .food-tag-card-type { font-family:'JetBrains Mono',monospace; font-size:10px; font-weight:600; padding:1px 6px; border-radius:10px; flex-shrink:0; }
     .food-tag-card-type.home { background:rgba(90,107,58,0.12); color:var(--ok); }
     .food-tag-card-type.deli { background:rgba(163,106,24,0.1); color:var(--warn); }
-    .food-tag-card-type.out  { background:rgba(107,69,160,0.1); color:#6b45a0; }
+    .food-tag-card-type.take { background:rgba(47,111,115,0.1); color:#2f6f73; }
+    .food-tag-card-type.out { background:rgba(107,69,160,0.1); color:#6b45a0; }
     .food-tag-card-place { font-family:'Space Grotesk',sans-serif; font-size:11px; color:var(--ink3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
 
     /* ── Sitting kind selector pills (edit modal header) ── */

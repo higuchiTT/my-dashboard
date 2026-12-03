@@ -600,6 +600,29 @@ test('sittingOutPlace: 全部外食で店名が同じときだけ店名を返す
   assert.equal(A.sittingOutPlace({ dishes: [d('out', 'A店'), d('home', '')] }), '');
   assert.equal(A.sittingOutPlace({ dishes: [d('out', '')] }), '');
   assert.equal(A.sittingOutPlace({ dishes: [] }), '');
+  // テイクアウト
+  assert.equal(A.sittingOutPlace({ dishes: [d('take', 'B店'), d('take', 'B店')] }), 'B店');
+  assert.equal(A.sittingOutPlace({ dishes: [d('take', 'B店'), d('out', 'B店')] }), '');
+  assert.equal(A.sittingOutPlace({ dishes: [d('take', 'B店'), d('home', '')] }), '');
+});
+
+test('sittingKindLabel: 同じ区分が2つ以上のときだけ丸数字', () => {
+  const A = loadApp();
+  const a = { id: 'a', kind: 'lunch' }, b = { id: 'b', kind: 'lunch' }, c = { id: 'c', kind: 'latenight' };
+  const all = [a, b, c];
+  assert.equal(A.sittingKindLabel(all, a), '昼食①');
+  assert.equal(A.sittingKindLabel(all, b, true), '昼②');
+  assert.equal(A.sittingKindLabel(all, c), '夜食');
+  assert.equal(A.sittingKindLabel(all, { ...b }, true), '昼②'); // コピーでも id で判定
+  assert.deepEqual([...A.__app.KIND_ORDER], ['breakfast', 'lunch', 'dinner', 'latenight', 'snack']);
+});
+
+test('sittingBulkType: eatOut だけの古いデータは外食、bulkType があればそれ', () => {
+  const A = loadApp();
+  assert.equal(A.sittingBulkType({ eatOut: true }), 'out');
+  assert.equal(A.sittingBulkType({ eatOut: true, bulkType: 'take' }), 'take');
+  assert.equal(A.sittingBulkType({ eatOut: false, bulkType: 'take' }), '');
+  assert.equal(A.sittingBulkType(null), '');
 });
 
 test('presetFoodTags: 同じ名前の過去の料理があれば最新のタグを返す', () => {

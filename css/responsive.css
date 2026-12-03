@@ -280,7 +280,8 @@
       .food-cal-dot-mob { display:block; width:6px; height:6px; border-radius:50%; position:absolute; bottom:4px; left:50%; transform:translateX(-50%); }
       .food-cal-dot-mob.home { background:var(--ok); }
       .food-cal-dot-mob.deli { background:var(--warn); }
-      .food-cal-dot-mob.out  { background:var(--accent); }
+      .food-cal-dot-mob.take { background:#2f6f73; }
+      .food-cal-dot-mob.out { background:var(--accent); }
       #page-food .ui-seg-btn { height:36px; font-size:13px; }
       #page-food .ui-pill { height:36px; font-size:13px; }
       /* Food tag view (mobile) */
