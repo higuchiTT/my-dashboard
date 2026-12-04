@@ -480,8 +480,19 @@ function toggleStatusMenu(id, el) {
   menu.innerHTML = statuses.map(s =>
     `<button class="tv-status-menu-item" onclick="setTripStatus('${esc(String(id))}','${esc(s)}');closeStatusMenu()">${esc(s)}</button>`
   ).join('');
-  el.parentElement.style.position = 'relative';
-  el.parentElement.appendChild(menu);
+  document.body.appendChild(menu);
+  const r = el.getBoundingClientRect();
+  let left = r.right - menu.offsetWidth;
+  if (left < 8) left = 8;
+  let top = r.bottom + 4;
+  if (top + menu.offsetHeight > window.innerHeight - 8) top = r.top - 4 - menu.offsetHeight;
+  menu.style.position = 'fixed';
+  menu.style.left = left + 'px';
+  menu.style.top = top + 'px';
+  menu.style.right = 'auto';
+  menu.style.bottom = 'auto';
+  menu.style.zIndex = '1000';
+  window.addEventListener('scroll', closeStatusMenu, { capture: true, once: true });
   const closeOnClick = () => { closeStatusMenu(); document.removeEventListener('click', closeOnClick); };
   setTimeout(() => document.addEventListener('click', closeOnClick), 0);
 }
