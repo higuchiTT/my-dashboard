@@ -254,7 +254,7 @@ function renderSubs(){
       } else if(isOverdue){
         checkHtml=`<button style="padding:2px 6px;background:rgba(139,58,24,0.08);border:1px solid var(--accent);color:var(--accent);cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:10px;border-radius:3px;flex-shrink:0;white-space:nowrap;" onclick="checkSubPayment('${esc(String(s.id))}','${esc(ym)}');event.stopPropagation()" title="支払い済みにする">未払い</button>`;
       } else {
-        checkHtml=`<button style="width:22px;height:22px;border-radius:50%;background:transparent;border:1.5px solid var(--mute);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:0;" onclick="checkSubPayment('${esc(String(s.id))}','${esc(ym)}');event.stopPropagation()" title="支払い済みにする"></button>`;
+        checkHtml=`<button class="ldr-sub-check" style="width:22px;height:22px;border-radius:50%;background:transparent;border:1.5px solid var(--mute);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:0;" onclick="checkSubPayment('${esc(String(s.id))}','${esc(ym)}');event.stopPropagation()" title="支払い済みにする"></button>`;
       }
     }
     const accName=s.accountId?_accName(s.accountId):'—';

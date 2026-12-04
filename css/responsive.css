@@ -312,3 +312,11 @@
   from { opacity: 0.4; transform: translateX(-12px); }
   to   { opacity: 1;   transform: translateX(0); }
 }
+/* スマホの押せる高さ（2026-12-04）: 切り替え・絞り込み・文字リンクは 32px、入力欄・セレクト・ボタンは 40px（入力欄は文字 16px で iOS の拡大を防ぐ） */
+@media (max-width: 640px) {
+  #page-finance .ui-seg-btn, .ui-pill, .ldr-today-btn, .hm-sched-item.hm-sched-task { min-height: 32px; }
+  .ldr-card-link, .tv-section-link, .ldr-settings-rules-link a { display: inline-block; padding-top: 9px; padding-bottom: 9px; margin-top: -9px; margin-bottom: -9px; }
+  .ldr-tx-more, #page-finance .btn-kill, .ldr-sub-check { min-width: 32px; min-height: 32px; }
+  #ldrMonAccSel, #page-finance .ldr-imp-sel, .ldr-cat-add-in, .ldr-rules-kw-in { min-height: 40px; font-size: 16px; }
+  #page-finance .btn, #page-travel .btn { min-height: 40px; }
+}
