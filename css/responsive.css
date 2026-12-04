@@ -270,7 +270,7 @@
       .food-detail-thumb { width:80px; height:70px; }
       .food-cal-top { padding:10px 14px 8px; }
       .food-cal-cell { height:unset; aspect-ratio:1/1; padding:2px; }
-      .food-cal-num { font-size:9px; position:relative; z-index:1; }
+      .food-cal-num { font-size:10px; position:relative; z-index:1; }
       .food-cal-thumbs { display:none; }
       .food-cal-dish-row { display:none; }
       .food-cal-type-pills { display:none; }

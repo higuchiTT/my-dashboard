@@ -304,7 +304,7 @@
     .ldr-settings-rules-link { font-family:'Space Grotesk',sans-serif; font-size:13px; color:var(--ink3); padding:12px 0; }
     /* ── Category sort move buttons ── */
     .ldr-cat-move-btns { display:flex; flex-direction:column; gap:0; }
-    .ldr-cat-move-btn { background:transparent; border:none; cursor:pointer; color:rgba(26,24,20,0.22); font-size:8px; padding:2px 4px; line-height:1.2; font-family:'JetBrains Mono',monospace; transition:color 0.12s; display:block; width:100%; text-align:center; }
+    .ldr-cat-move-btn { background:transparent; border:none; cursor:pointer; color:rgba(26,24,20,0.22); font-size:10px; padding:2px 4px; line-height:1.2; font-family:'JetBrains Mono',monospace; transition:color 0.12s; display:block; width:100%; text-align:center; }
     .ldr-cat-move-btn:hover:not([disabled]) { color:var(--ink); }
     .ldr-cat-move-btn[disabled] { cursor:default; opacity:0.15; }
     .ldr-settings-rules-link a { color:var(--accent); cursor:pointer; text-decoration:underline; }

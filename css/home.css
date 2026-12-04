@@ -82,4 +82,4 @@
     .hm-food-dot { width:5px; height:5px; border-radius:50%; background:rgba(26,24,20,0.12); flex-shrink:0; }
     .hm-food-dot.active { background:var(--accent); }
     .hm-food-summary { padding:4px 14px 12px; font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--ink3); text-align:center; }
-    .hm-food-dow-sm { font-family:'Space Grotesk',sans-serif; font-size:9px; font-weight:600; text-align:center; line-height:1; margin-bottom:2px; }
+    .hm-food-dow-sm { font-family:'Space Grotesk',sans-serif; font-size:10px; font-weight:600; text-align:center; line-height:1; margin-bottom:2px; }
