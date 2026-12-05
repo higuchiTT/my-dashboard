@@ -39,8 +39,8 @@
     .hm-bnav-item { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; border:none; background:transparent; cursor:pointer; color:var(--ink3); padding:0; position:relative; transition:color 0.12s; }
     .hm-bnav-item.active { color:var(--accent); }
     .hm-bnav-icon { display:flex; align-items:center; justify-content:center; }
-    .hm-bnav-label { font-family:'Space Grotesk',sans-serif; font-size:9px; font-weight:600; letter-spacing:0.02em; line-height:1; }
-    .hm-bnav-badge { position:absolute; top:4px; right:50%; transform:translateX(10px); background:var(--accent); color:var(--paper); font-family:'JetBrains Mono',monospace; font-size:9px; padding:1px 4px; border-radius:10px; font-weight:700; min-width:14px; text-align:center; line-height:1.4; }
+    .hm-bnav-label { font-family:'Space Grotesk',sans-serif; font-size:10px; font-weight:600; letter-spacing:0.02em; line-height:1; }
+    .hm-bnav-badge { position:absolute; top:4px; right:50%; transform:translateX(10px); background:var(--accent); color:var(--paper); font-family:'JetBrains Mono',monospace; font-size:10px; padding:1px 4px; border-radius:10px; font-weight:700; min-width:14px; text-align:center; line-height:1.4; }
 
     /* ── PAGE ── */
     .page { display: none; }

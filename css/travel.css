@@ -478,7 +478,7 @@
     .td-spot-name { font-family:'Space Grotesk',sans-serif; font-size:13px; font-weight:600; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .td-spot-note { font-family:'Space Grotesk',sans-serif; font-size:11px; color:var(--ink3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:2px; }
     .td-spot-actions { display:flex; align-items:center; gap:4px; flex-shrink:0; }
-    .td-spot-planned-badge { font-family:'JetBrains Mono',monospace; font-size:9px; font-weight:700; letter-spacing:0.05em; background:rgba(16,185,129,0.12); color:#0e9f6e; padding:2px 6px; border-radius:3px; white-space:nowrap; }
+    .td-spot-planned-badge { font-family:'JetBrains Mono',monospace; font-size:10px; font-weight:700; letter-spacing:0.05em; background:rgba(16,185,129,0.12); color:#0e9f6e; padding:2px 6px; border-radius:3px; white-space:nowrap; }
     .td-spot-plan-btn { background:none; border:1px solid var(--rule); font-size:14px; color:var(--accent); width:28px; height:28px; border-radius:4px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.12s; }
     .td-spot-plan-btn:hover { background:var(--accent); color:#fff; border-color:var(--accent); }
     .td-spot-edit-btn { background:none; border:none; color:var(--ink3); cursor:pointer; padding:4px; display:flex; align-items:center; transition:color 0.12s; min-height:28px; }
@@ -567,5 +567,5 @@
       #page-travel .td-item-rec-row { padding-left:52px; flex-wrap:wrap; gap:4px; }
       /* day record section */
       #page-travel .td-day-rec-section { padding:6px 8px; }
-      #page-travel .td-day-rec-label { font-size:9px; }
+      #page-travel .td-day-rec-label { font-size:10px; }
     }

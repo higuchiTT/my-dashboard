@@ -625,7 +625,7 @@ function _renderImportFileSection(f,fi,activeAcc){
         <th style="min-width:100px;">種類</th>
         <th style="min-width:100px;">カテゴリ・振替先</th>
         <th style="min-width:80px;">根拠</th>
-        <th style="width:60px;">今後も<br><span style="font-weight:400;font-size:9px;letter-spacing:0;text-transform:none;color:var(--mute);">直した行は自動でオン</span></th>
+        <th style="width:60px;">今後も<br><span style="font-weight:400;font-size:10px;letter-spacing:0;text-transform:none;color:var(--mute);">直した行は自動でオン</span></th>
       </tr></thead>
       <tbody id="ldrImportTbody_${fi}">${filtRows.map(r=>_importRowHtml(r,f)).join('')}</tbody>
     </table>
@@ -731,7 +731,7 @@ function renderLdrImport(){
           <th style="min-width:100px;">種類</th>
           <th style="min-width:100px;">カテゴリ・振替先</th>
           <th style="min-width:80px;">根拠</th>
-          <th style="width:60px;">今後も<br><span style="font-weight:400;font-size:9px;letter-spacing:0;text-transform:none;color:var(--mute);">直した行は自動でオン</span></th>
+          <th style="width:60px;">今後も<br><span style="font-weight:400;font-size:10px;letter-spacing:0;text-transform:none;color:var(--mute);">直した行は自動でオン</span></th>
         </tr></thead>
         <tbody id="ldrImportTbody_0">${filtRows.map(r=>_importRowHtml(r,f)).join('')}</tbody>
       </table>
