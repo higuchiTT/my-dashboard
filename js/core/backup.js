@@ -128,6 +128,7 @@ async function checkOrphanPhotos() {
     const allFiles = [];
     for (const folder of (folders || [])) {
       if (folder.name === 'trips') continue; // trips photos are in subfolders — managed separately, never cleaned here
+      if (folder.name === 'wishlist') continue; // wishlist photos are in subfolders — never cleaned here
       const { data: files, error: fErr2 } = await sb.storage.from('meal-photos').list(`${userId}/${folder.name}`, { limit: 1000 });
       if (!fErr2 && files) {
         files.forEach(f => allFiles.push({ path: `${userId}/${folder.name}/${f.name}`, created_at: f.created_at, size: f.metadata && f.metadata.size != null ? f.metadata.size : null }));
@@ -153,6 +154,11 @@ async function checkOrphanPhotos() {
       (t.photos || []).forEach(p => { if (p.path) refPaths.add(p.path); });
       if (t.coverPhoto && t.coverPhoto.path) refPaths.add(t.coverPhoto.path);
       (t.spots || []).forEach(s => { if (s.photo && s.photo.path) refPaths.add(s.photo.path); });
+    });
+    // Wishlist photos (item + candidates) — double safety
+    (shopping || []).forEach(s => {
+      (s.photos || []).forEach(p => { if (p.path) refPaths.add(p.path); });
+      (s.candidates || []).forEach(c => (c.photos || []).forEach(p => { if (p.path) refPaths.add(p.path); }));
     });
     const cutoff = Date.now() - 24 * 60 * 60 * 1000;
     _orphanPhotos = allFiles.filter(f => {

@@ -206,6 +206,7 @@ async function wlDelItem(id){
   if(!await uiConfirm(`「${s.name}」を削除しますか？`, { title:'アイテムの削除', okLabel:'削除', danger:true })) return;
   shopping = shopping.filter(x => String(x.id) !== String(id));
   saveShop();
+  wlRemovePhotoFiles([...(s.photos || []), ...(s.candidates || []).flatMap(c => c.photos || [])]);
   if(String(wlState.selectedId) === String(id)){ wlState.selectedId = null; wlState.candEdit = null; }
   if(wlState.sheetOpen){ wlCloseSheet(); return; }
   renderShopping();
@@ -247,6 +248,7 @@ async function wlDelCand(itemId, candId){
   const c = (s.candidates || []).find(c => String(c.id) === String(candId)); if(!c) return;
   if(!await uiConfirm(`候補「${c.name || '（名前なし）'}」を削除しますか？`, { title:'候補の削除', okLabel:'削除', danger:true })) return;
   s.candidates = s.candidates.filter(x => String(x.id) !== String(candId));
+  wlRemovePhotoFiles(c.photos);
   if(wlState.candEdit === String(candId)) wlState.candEdit = null;
   wlCommit(true);
 }
@@ -269,6 +271,138 @@ async function wlChoose(itemId, candId){
   wlCommit(true);
 }
 
+// ── 写真（品物 s.photos / 候補 c.photos = [{id, path}]、各最大3枚。Storage: meal-photos/{userId}/wishlist/{itemId}/...） ──
+const WL_PHOTO_MAX = 3;
+const _wlPhotoBusy = {};  // key -> 実行中のアップロード数
+const _wlPhotoErr = {};   // key -> エラー文
+let _wlPhotoTarget = null; // 直前に操作した対象 { itemId, candId|null }
+function wlPhotoKey(itemId, candId){ return String(itemId) + '|' + (candId ? String(candId) : ''); }
+// 純粋関数: カードに出す写真の path（品物の1枚目、なければ決定した候補の1枚目）
+function wlCoverPhoto(s){
+  if(!s) return null;
+  const own = (s.photos || []).find(p => p && p.path);
+  if(own) return own.path;
+  const ch = (s.candidates || []).find(c => c.chosen);
+  const cp = ch && (ch.photos || []).find(p => p && p.path);
+  return cp ? cp.path : null;
+}
+function wlPhotoOwner(itemId, candId){
+  const s = wlFind(itemId); if(!s) return null;
+  if(!candId) return s;
+  return (s.candidates || []).find(c => String(c.id) === String(candId)) || null;
+}
+function wlPhotoStripHTML(itemId, candId){
+  const o = wlPhotoOwner(itemId, candId);
+  const key = wlPhotoKey(itemId, candId);
+  const iq = jsq(String(itemId)), cq = jsq(candId ? String(candId) : '');
+  const photos = (o && o.photos) || [];
+  const busy = (_wlPhotoBusy[key] || 0) > 0;
+  const thumbs = photos.map((p, i) => `<div class="wl-ph"><img class="wl-ph-img" data-path="${esc(p.path)}" alt="" onclick="event.stopPropagation();wlOpenPhoto(${iq},${cq},${i})"><button class="wl-ph-del" onclick="event.stopPropagation();wlDelPhoto(${iq},${cq},${jsq(String(p.id))})" aria-label="写真を削除">✕</button></div>`).join('');
+  const add = photos.length < WL_PHOTO_MAX ? `<button class="wl-btn wl-ph-add" onclick="event.stopPropagation();wlPickPhoto(${iq},${cq})"${busy ? ' disabled' : ''}>＋ 写真</button>` : '';
+  return `<div class="wl-ph-strip" data-wlph="${esc(key)}" onfocusin="wlMarkPhotoTarget(${iq},${cq})" tabindex="-1">${thumbs}${add}${busy ? '<span class="wl-ph-msg">アップロード中…</span>' : ''}${_wlPhotoErr[key] ? `<span class="wl-ph-msg err">${esc(_wlPhotoErr[key])}</span>` : ''}</div>`;
+}
+function wlMarkPhotoTarget(itemId, candId){ _wlPhotoTarget = { itemId: String(itemId), candId: candId ? String(candId) : null }; }
+function wlRefreshStrip(itemId, candId){
+  const key = wlPhotoKey(itemId, candId);
+  document.querySelectorAll('[data-wlph]').forEach(el => {
+    if(el.dataset.wlph !== key) return;
+    const tmp = document.createElement('div');
+    tmp.innerHTML = wlPhotoStripHTML(itemId, candId);
+    const n = tmp.firstElementChild;
+    el.replaceWith(n);
+    fillSignedUrls(n);
+  });
+}
+function wlOpenPhoto(itemId, candId, idx){
+  const o = wlPhotoOwner(itemId, candId); if(!o) return;
+  openFoodLightbox((o.photos || []).map(p => p.path), idx);
+}
+function wlPickPhoto(itemId, candId){
+  wlMarkPhotoTarget(itemId, candId);
+  let inp = document.getElementById('wlPhotoInput');
+  if(!inp){
+    inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true; inp.id = 'wlPhotoInput'; inp.style.display = 'none';
+    inp.onchange = () => {
+      const t = _wlPhotoTarget; const files = Array.from(inp.files || []); inp.value = '';
+      if(t && files.length) wlUploadPhotos(t.itemId, t.candId, files);
+    };
+    document.body.appendChild(inp);
+  }
+  inp.click();
+}
+async function wlUploadPhotos(itemId, candId, files){
+  const key = wlPhotoKey(itemId, candId);
+  const o0 = wlPhotoOwner(itemId, candId); if(!o0) return;
+  const room = WL_PHOTO_MAX - (o0.photos || []).length - (_wlPhotoBusy[key] || 0);
+  const errors = [];
+  if(room <= 0){ _wlPhotoErr[key] = `写真は最大${WL_PHOTO_MAX}枚までです`; wlRefreshStrip(itemId, candId); return; }
+  if(files.length > room){ errors.push(`写真は最大${WL_PHOTO_MAX}枚までです（${files.length - room}枚は読み込みませんでした）`); files = files.slice(0, room); }
+  _wlPhotoBusy[key] = (_wlPhotoBusy[key] || 0) + files.length;
+  delete _wlPhotoErr[key];
+  wlRefreshStrip(itemId, candId);
+  let uid = null;
+  try { const { data: { user } } = await sb.auth.getUser(); uid = user && user.id; } catch(e) {}
+  for(const file of files){
+    try{
+      if(!uid) throw new Error('ログインが必要です');
+      const blob = await resizeFoodImage(file);
+      const photoId = crypto.randomUUID();
+      const path = `${uid}/wishlist/${itemId}/${candId ? 'c-' : ''}${photoId}.jpg`;
+      const { error } = await sb.storage.from('meal-photos').upload(path, blob, { contentType: 'image/jpeg' });
+      if(error) throw error;
+      const o = wlPhotoOwner(itemId, candId);
+      if(!o || (o.photos || []).length >= WL_PHOTO_MAX){
+        try { await sb.storage.from('meal-photos').remove([path]); } catch(e) {}
+        if(o) errors.push(`写真は最大${WL_PHOTO_MAX}枚までです`);
+      }else{
+        if(!o.photos) o.photos = [];
+        o.photos.push({ id: photoId, path });
+        saveShop();
+      }
+    }catch(e){
+      errors.push(`${file.name}: ${e.message || 'アップロード失敗'}`);
+    }
+    _wlPhotoBusy[key] = Math.max(0, (_wlPhotoBusy[key] || 1) - 1);
+    wlRefreshStrip(itemId, candId);
+  }
+  if(errors.length) _wlPhotoErr[key] = errors.join(' / ');
+  wlRefreshStrip(itemId, candId);
+  wlRenderMain();
+}
+async function wlDelPhoto(itemId, candId, photoId){
+  const o = wlPhotoOwner(itemId, candId); if(!o || !o.photos) return;
+  const p = o.photos.find(p => String(p.id) === String(photoId)); if(!p) return;
+  if(!await uiConfirm('この写真を削除しますか？', { title: '写真の削除', okLabel: '削除', danger: true })) return;
+  try { await sb.storage.from('meal-photos').remove([p.path]); } catch(e) {}
+  delete _signedUrlCache[p.path];
+  o.photos = o.photos.filter(x => String(x.id) !== String(photoId));
+  delete _wlPhotoErr[wlPhotoKey(itemId, candId)];
+  saveShop();
+  wlRefreshStrip(itemId, candId);
+  wlRenderMain();
+}
+function wlRemovePhotoFiles(list){
+  const paths = (list || []).map(p => p && p.path).filter(Boolean);
+  if(!paths.length) return;
+  paths.forEach(p => { delete _signedUrlCache[p]; });
+  try { Promise.resolve(sb.storage.from('meal-photos').remove(paths)).catch(() => {}); } catch(e) {}
+}
+// Ctrl+V: 詳細を開いているとき、画像を直前に操作した対象（なければ品物）に追加する
+document.addEventListener('paste', e => {
+  if(typeof _foodModalState !== 'undefined' && _foodModalState) return;
+  if(!wlState.selectedId || !e.clipboardData) return;
+  const grid = document.getElementById('wlGrid');
+  if(!grid || !grid.offsetParent) return; // Wishlist が表示中でない
+  const files = Array.from(e.clipboardData.items || []).filter(it => it.kind === 'file' && it.type.startsWith('image/')).map(it => it.getAsFile()).filter(Boolean);
+  if(!files.length) return; // 画像がない貼り付けは何もしない
+  const s = wlFind(wlState.selectedId); if(!s) return;
+  e.preventDefault();
+  let candId = null;
+  if(_wlPhotoTarget && String(_wlPhotoTarget.itemId) === String(s.id) && _wlPhotoTarget.candId && (s.candidates || []).some(c => String(c.id) === _wlPhotoTarget.candId)) candId = _wlPhotoTarget.candId;
+  wlUploadPhotos(String(s.id), candId, files);
+});
+
 // ── 描画: 一覧側 ──
 function renderShopping(){
   wlInitAddForm();
@@ -288,7 +422,9 @@ function wlCardHTML(s, now){
   const pr = s.priority || 'mid';
   const memo = String(s.note || '').split('\n')[0].trim();
   const st = WL_STATUS_CLS[s.status] || 'consider';
+  const cover = wlCoverPhoto(s);
   return `<div class="ui-card wl-card wl-st-${st}${sel ? ' sel' : ''}" role="button" tabindex="0" onclick="wlSelect(${q})" onkeydown="if(event.key==='Enter'&&!event.isComposing){wlSelect(${q})}">
+    ${cover ? `<img class="wl-card-cover" data-path="${esc(cover)}" alt="">` : ''}
     <div class="wl-card-top"><span class="wl-card-cat">${esc(s.category || '')}</span><span class="wl-badge wl-badge-st wl-bst-${st}">${esc(s.status || '')}</span></div>
     <div class="wl-card-name">${esc(s.name)}</div>
     <div class="wl-card-mid">
@@ -352,7 +488,7 @@ function wlRenderMain(){
   const items = wlFilterItems(wlSortItems(shopping, shopSortMode), { status: wlState.status, category: wlState.category, month: wlState.month, showBought: _shopShowBought });
   const gridEl = document.getElementById('wlGrid');
   if(gridEl){
-    if(items.length) gridEl.innerHTML = items.map(s => wlCardHTML(s, now)).join('');
+    if(items.length){ gridEl.innerHTML = items.map(s => wlCardHTML(s, now)).join(''); fillSignedUrls(gridEl); }
     else{
       const filtered = wlState.status || wlState.category || wlState.month;
       gridEl.innerHTML = `<div class="ui-card wl-empty"><div class="wl-empty-title">${filtered ? '条件に合うアイテムがありません' : (shopping.length ? 'アイテムがありません（購入済みは非表示）' : 'アイテムがありません')}</div></div>`;
@@ -372,6 +508,7 @@ function wlRenderDetail(){
     return;
   }
   el.innerHTML = wlDetailHTML(s, wlState.sheetOpen);
+  fillSignedUrls(el);
 }
 
 function wlStarsHTML(itemQ, c){
@@ -391,6 +528,7 @@ function wlCandFormHTML(itemQ, c){
     <label class="wl-cf"><span>気になる点</span><textarea class="wl-memo wl-memo-sm" data-cf="cons" rows="2">${esc(c.cons || '')}</textarea></label>
     <label class="wl-cf"><span>メモ</span><textarea class="wl-memo wl-memo-sm" data-cf="memo" rows="2">${esc(c.memo || '')}</textarea></label>
     <label class="wl-cf"><span>リンク</span><input class="wl-d-in" data-cf="url" type="url" value="${esc(c.url || '')}" placeholder="https://..."></label>
+    <div class="wl-d-hint">${c.id ? '写真は保存したあと、候補の表示から追加・削除できます' : '保存すると写真を追加できます'}</div>
     <div class="wl-cand-acts"><button class="wl-btn wl-btn-primary" onclick="wlSaveCand(${itemQ})">保存</button><button class="wl-btn" onclick="wlCancelCand()">キャンセル</button></div>
   </div>`;
 }
@@ -414,6 +552,7 @@ function wlCandsHTML(s){
       </div>
       <div class="wl-cand-stars">${wlStarsHTML(itemQ, c)}${url ? `<a class="wl-cand-link" href="${esc(url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">↗ 開く</a>` : ''}</div>
       ${row('良い点', c.pros)}${row('気になる点', c.cons)}${row('メモ', c.memo)}
+      ${wlPhotoStripHTML(s.id, c.id)}
       <div class="wl-cand-acts">
         <button class="wl-btn wl-btn-choose${chosen ? ' on' : ''}" onclick="wlChoose(${itemQ},${cq})">${chosen ? '決定を取り消す' : 'これに決めた'}</button>
         <button class="wl-btn" onclick="wlEditCand(${cq})">編集</button>
@@ -451,6 +590,7 @@ function wlDetailHTML(s, inSheet){
         <select class="wl-d-in" onchange="wlSetCategory(${q},this.value)">${cats.map(c => `<option value="${esc(c)}"${s.category === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
       <div class="wl-d-row col"><label class="wl-d-lbl">メモ</label>
         <textarea class="wl-memo" rows="3" placeholder="メモ" onchange="wlSetNote(${q},this.value)">${esc(s.note || '')}</textarea></div>
+      <div class="wl-d-row col"><label class="wl-d-lbl">写真</label>${wlPhotoStripHTML(s.id, null)}</div>
     </div>
     ${wlCandsHTML(s)}
     <div class="wl-d-foot"><button class="wl-d-del" onclick="wlDelItem(${q})">このアイテムを削除</button></div>`;

@@ -99,6 +99,13 @@ test('wlSortItems: 優先度順 / 予定月順 / 追加順（ステータスの�
   assert.deepEqual(items.map(s => s.id), [1, 2, 3, 4, 5]); // 元の配列は変えない
 });
 
+test('wlCoverPhoto: 品物の1枚目、なければ決定した候補の1枚目、どちらもなければ null', () => {
+  assert.equal(A.wlCoverPhoto({ photos: [{ id: 'a', path: 'u/wishlist/1/a.jpg' }], candidates: [{ chosen: true, photos: [{ id: 'b', path: 'u/wishlist/1/c-b.jpg' }] }] }), 'u/wishlist/1/a.jpg');
+  assert.equal(A.wlCoverPhoto({ candidates: [{ photos: [{ id: 'x', path: 'x' }] }, { chosen: true, photos: [{ id: 'b', path: 'u/wishlist/1/c-b.jpg' }] }] }), 'u/wishlist/1/c-b.jpg');
+  assert.equal(A.wlCoverPhoto({ name: '椅子', candidates: [{ photos: [{ id: 'x', path: 'x' }] }] }), null);
+  assert.equal(A.wlCoverPhoto({}), null);
+});
+
 test('wlThreeMonthTotal: 今月から3か月の予算合計（購入済み・範囲外は除く）', () => {
   const now = new Date('2026-11-14T00:00:00');
   const items = [

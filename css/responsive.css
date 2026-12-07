@@ -207,6 +207,9 @@
       #wlSheetModal .wl-memo { font-size: 16px; }
       #wlSheetModal .wl-d-sec { padding: 14px 16px 6px; }
       #wlSheetModal .wl-btn { min-height: 40px; }
+      .wl-card-cover { height: 140px; }
+      #wlSheetModal .wl-ph { width: 76px; height: 76px; }
+      #wlSheetModal .wl-ph-del { width: 32px; height: 32px; line-height: 32px; top: -10px; right: -10px; }
       #wlSheetModal .wl-star { height: 40px; width: 36px; }
       #wlSheetModal .wl-d-foot { padding: 12px 16px 18px; }
 
