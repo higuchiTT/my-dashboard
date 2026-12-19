@@ -14,17 +14,23 @@ function addTask(){
   if(!title){titleEl.focus();return;}
   const due=document.getElementById('taskDue').value;
   const pickEl=document.getElementById('taskToday');
-  const t={id:crypto.randomUUID(),title,category:document.getElementById('taskCategory').value,priority:document.getElementById('taskPriority').value,due,done:false,createdAt:new Date().toISOString(),tags:[],isPinned:false,completedAt:null,dueTime:null};
   // 「今日やる」にチェック、または 今日ビューで期限なしで追加 → 今日の分として登録（翌日には自動で外れる）
-  if((pickEl&&pickEl.checked)||(todoState.viewFilter==='today'&&!due))t.todayDate=localDate();
-  t.tags=deriveInitialTags(t);
-  tasks.unshift(t);
-  saveTasks();
+  const today=(pickEl&&pickEl.checked)||(todoState.viewFilter==='today'&&!due);
+  createTask({title,category:document.getElementById('taskCategory').value,priority:document.getElementById('taskPriority').value,due,today});
   titleEl.value='';
   document.getElementById('taskDue').value='';
   if(pickEl)pickEl.checked=false;
   renderTodayView();renderHome();updateBadge();
   titleEl.focus();
+}
+// タスクを1件作って先頭に足し、保存する（To-Do の追加と Home の追加で共通）
+function createTask({title,category,priority,due,today}){
+  const t={id:crypto.randomUUID(),title,category,priority,due:due||'',done:false,createdAt:new Date().toISOString(),tags:[],isPinned:false,completedAt:null,dueTime:null};
+  if(today)t.todayDate=localDate();
+  t.tags=deriveInitialTags(t);
+  tasks.unshift(t);
+  saveTasks();
+  return t;
 }
 function delTask(id){
   tasks=tasks.filter(t=>String(t.id)!==String(id));
@@ -62,6 +68,35 @@ function todayBucket(t, todayStr) {
   if (t.due && t.due === todayStr) return 'due';
   if (t.todayDate && t.todayDate === todayStr) return 'picked';
   return null;
+}
+
+// Home「今日やること」用の並び: 期限切れ（期限の古い順）→ 今日が期限（時刻順、時刻なしは後ろ）→ 今日やる。元の配列は変えない
+function homeTodayTasks(list, todayStr) {
+  const rank = { overdue: 0, due: 1, picked: 2 };
+  return list.map((t, i) => ({ t, i, b: todayBucket(t, todayStr) }))
+    .filter(x => x.b)
+    .sort((a, c) => {
+      if (a.b !== c.b) return rank[a.b] - rank[c.b];
+      if (a.b === 'overdue' && a.t.due !== c.t.due) return a.t.due < c.t.due ? -1 : 1;
+      if (a.b !== 'picked') {
+        const at = a.t.dueTime || '', ct = c.t.dueTime || '';
+        if (at !== ct) { if (!at) return 1; if (!ct) return -1; return at < ct ? -1 : 1; }
+      }
+      return a.i - c.i;
+    })
+    .map(x => x.t);
+}
+
+// Home からタスクを開く。スマホは Home のまま編集シート、PC は To-Do タブで選択状態にする
+function homeOpenTask(id) {
+  if (window.matchMedia('(max-width: 640px)').matches) { openTaskEditSheet(id); return; }
+  const t = tkFind(id);
+  if (!t) return;
+  todoState.viewFilter = todayBucket(t, localDate()) ? 'today' : null;
+  todoState.sectionFilter = null;
+  todoState.tagFilter = null;
+  todoState.selectedId = String(t.id);
+  nav('todo');
 }
 
 // ── VIEW / CAT / TAG FILTER SETTERS ──
@@ -102,10 +137,12 @@ function completeTask(id) {
   const t = tkFind(id);
   if (!t || t._completing) return;
   t._completing = true;
-  const btn = document.querySelector(`[data-task-id="${id}"] .tk-check`);
-  if (btn) btn.disabled = true;
-  const row = document.querySelector(`[data-task-id="${id}"]`);
-  if (row) { row.style.opacity = '0.3'; row.style.transition = 'opacity 0.4s'; }
+  // To-Do の行（.tk-row）と Home の行（.hm-td-row）の全部に効かせる（右パネルの見出しは対象外）
+  document.querySelectorAll(`.tk-row[data-task-id="${id}"], .hm-td-row[data-task-id="${id}"]`).forEach(row => {
+    const btn = row.querySelector('.tk-check');
+    if (btn) btn.disabled = true;
+    row.style.opacity = '0.3'; row.style.transition = 'opacity 0.4s';
+  });
   setTimeout(() => {
     t.done = true;
     t.completedAt = new Date().toISOString();

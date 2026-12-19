@@ -1,4 +1,22 @@
 // ── HOME ──
+const HOME_TODAY_MAX = 5;
+let _homeTodayExpanded = false; // 「他 N 件」を開いているか（メモリ上だけ）
+function homeTodayToggle(open) { _homeTodayExpanded = !!open; renderHome(); }
+function homeCheckHTML(q, t) {
+  return `<button class="tk-check hm-td-check" onclick="event.stopPropagation();completeTask(${q})" aria-label="完了にする"${t._completing?' disabled':''}><span class="tk-check-box"></span></button>`;
+}
+// Home で今日やることを追加（期限なし・今日の分）。入力欄は再描画しないのでフォーカスが残る
+function homeAddTask() {
+  const el = document.getElementById('homeTodayInput');
+  if(!el) return;
+  const title = el.value.trim();
+  if(!title) return;
+  createTask({title,category:'その他',priority:'medium',due:'',today:true});
+  el.value = '';
+  el.focus();
+  _homeTodayExpanded = true; // 6件目以降でも、足したタスクが見えるように開く
+  renderHome(); renderTodayView(); updateBadge();
+}
 function renderHome() {
   const todayStr = localDate();
   const now = new Date(todayStr+'T00:00:00');
@@ -26,29 +44,37 @@ function renderHome() {
   const endStr = localDate(endDate);
   const dayNames = '日月火水木金土'.split('');
 
-  // Overdue items (oldest first, max 5)
-  const overdueItems = overdue.slice().sort((a,b)=>a.due<b.due?-1:1);
-  let overdueHTML = '';
-  if(overdueItems.length) {
-    const shown = overdueItems.slice(0,5);
-    const rest = overdueItems.length - 5;
-    overdueHTML = `<div class="hm-sched-group">
-      <div class="hm-sched-date-label hm-sched-od-label">
-        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.5V6.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="6" cy="8.5" r=".6" fill="currentColor"/></svg>
-        期限切れ <span class="hm-sched-od-count">${overdueItems.length}件</span>
-      </div>
-      ${shown.map(t=>`<div class="hm-sched-item hm-sched-task" onclick="nav('todo')">
+  // ── 0.5 今日やることカード（一覧部分だけ差し替える。入力欄は静的に置いてあるので再描画で消えない） ──
+  const todayList = homeTodayTasks(tasks, todayStr);
+  const tdEl = document.getElementById('homeTodayList');
+  if(tdEl) {
+    const showAll = _homeTodayExpanded || todayList.length <= HOME_TODAY_MAX;
+    const shownT = showAll ? todayList : todayList.slice(0,HOME_TODAY_MAX);
+    let h = shownT.map(t=>{
+      const q = jsq(String(t.id));
+      const bucket = todayBucket(t,todayStr);
+      const dueHTML = bucket==='overdue' ? `<span class="hm-td-due">${esc(fmtTaskDueLabel(t.due).label)}</span>` : '';
+      const timeHTML = t.dueTime ? `<span class="hm-sched-time">${esc(t.dueTime)}</span>` : '';
+      const pickHTML = bucket==='picked' ? `<span class="hm-td-pick">今日やる</span>` : '';
+      return `<div class="hm-sched-item hm-td-row${t._completing?' completing':''}" data-task-id="${esc(String(t.id))}" onclick="homeOpenTask(${q})">
+        ${homeCheckHTML(q,t)}
         <span class="hm-sched-dot" style="background:${esc(getCatColor(t.category))}"></span>
         <span class="hm-sched-title">${esc(t.title)}</span>
-        ${t.dueTime?`<span class="hm-sched-time">${esc(t.dueTime)}</span>`:''}
-      </div>`).join('')}
-      ${rest>0?`<div class="hm-sched-more" onclick="nav('todo')">他 ${rest} 件</div>`:''}
-    </div>`;
+        ${dueHTML}${timeHTML}${pickHTML}
+      </div>`;
+    }).join('');
+    if(!todayList.length) h = `<div class="hm-td-empty">今日やることはありません</div>`;
+    else if(todayList.length > HOME_TODAY_MAX) {
+      h += _homeTodayExpanded
+        ? `<button class="hm-td-more" onclick="homeTodayToggle(false)">閉じる</button>`
+        : `<button class="hm-td-more" onclick="homeTodayToggle(true)">他 ${todayList.length-HOME_TODAY_MAX} 件</button>`;
+    }
+    tdEl.innerHTML = h;
   }
 
-  // Daily groups: tasks + subs + trips in range
+  // Daily groups: tasks + subs + trips in range（今日やることカードに出るタスクは除く）
   const dailyGroups = {};
-  pending.filter(t=>t.due && t.due>=todayStr && t.due<=endStr).forEach(t=>{
+  pending.filter(t=>t.due && t.due>todayStr && t.due<=endStr && !todayBucket(t,todayStr)).forEach(t=>{
     if(!dailyGroups[t.due]) dailyGroups[t.due] = {tasks:[],subs:[],tripItems:[]};
     dailyGroups[t.due].tasks.push(t);
   });
@@ -98,7 +124,8 @@ function renderHome() {
     else if(isTomorrow) prefix = `明日 ${prefix}`;
     const {tasks:dayTasks,subs:daySubs,tripItems:dayTrips} = dailyGroups[ds];
     const items = [
-      ...dayTasks.map(t=>`<div class="hm-sched-item hm-sched-task" onclick="nav('todo')">
+      ...dayTasks.map(t=>`<div class="hm-sched-item hm-sched-task hm-td-row${t._completing?' completing':''}" data-task-id="${esc(String(t.id))}" onclick="homeOpenTask(${jsq(String(t.id))})">
+        ${homeCheckHTML(jsq(String(t.id)),t)}
         <span class="hm-sched-dot" style="background:${esc(getCatColor(t.category))}"></span>
         <span class="hm-sched-title">${esc(t.title)}</span>
         ${t.dueTime?`<span class="hm-sched-time">${esc(t.dueTime)}</span>`:''}
@@ -119,7 +146,7 @@ function renderHome() {
     </div>`;
   });
 
-  let scheduleContent = overdueHTML + daysHTML;
+  let scheduleContent = daysHTML;
   if(!scheduleContent) scheduleContent = `<div class="hm-empty">2週間以内の予定はありません</div>`;
   const endDt = new Date(endStr+'T00:00:00');
   const subDateStr = `今日〜${endDt.getMonth()+1}/${endDt.getDate()}`;

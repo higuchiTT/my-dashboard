@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,700;0,6..72,800;1,6..72,400;1,6..72,700;1,6..72,800&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/base.css?v=34bd6bb1">
-  <link rel="stylesheet" href="css/home.css?v=4e552763">
+  <link rel="stylesheet" href="css/home.css?v=a69a428a">
   <link rel="stylesheet" href="css/food-list.css?v=20332082">
   <link rel="stylesheet" href="css/todo-list.css?v=cba4c8d7">
   <link rel="stylesheet" href="css/ledger.css?v=6ee7d9d0">
@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="css/todo.css?v=7fccbce1">
   <link rel="stylesheet" href="css/feedback.css?v=b8c1df10">
   <link rel="stylesheet" href="css/accounts.css?v=8517bda7">
-  <link rel="stylesheet" href="css/responsive.css?v=b6128e39">
+  <link rel="stylesheet" href="css/responsive.css?v=b6fb6656">
   <link rel="stylesheet" href="css/notes.css?v=61ff14d5">
   <link rel="stylesheet" href="css/food-tags.css?v=f6f17a09">
   <link rel="stylesheet" href="css/food-suggest.css?v=f3f083bf">
@@ -60,6 +60,19 @@
 <div class="page active" id="page-home">
   <div id="homeTaskStrip"></div>
   <div class="hm-body" id="homeBody">
+    <div class="hm-card" id="homeTodayCard">
+      <div class="hm-card-hdr" onclick="nav('todo');setViewFilter('today')">
+        <div class="hm-card-hdr-left"><div class="hm-card-title">今日やること</div></div>
+        <div class="hm-card-link">To-Do ›</div>
+      </div>
+      <div class="hm-card-body">
+        <div id="homeTodayList"></div>
+        <div class="hm-td-add">
+          <input type="text" id="homeTodayInput" class="hm-td-input" placeholder="今日やることを追加" autocomplete="off" aria-label="今日やることを追加" onkeydown="if(event.key==='Enter'&&!event.isComposing&&event.keyCode!==229){event.preventDefault();homeAddTask();}">
+          <button class="hm-td-add-btn" onclick="homeAddTask()">追加</button>
+        </div>
+      </div>
+    </div>
     <div class="hm-upper-row">
       <div id="homeScheduleCol"></div>
       <div id="homeFinanceCard"></div>
@@ -1119,8 +1132,8 @@
 <script src="js/core/sync.js?v=3f6a3e2b"></script>
 <script src="js/core/init.js?v=eaf21016"></script>
 <script src="js/core/nav.js?v=28270193"></script>
-<script src="js/home.js?v=e0ca851a"></script>
-<script src="js/todo.js?v=646225e1"></script>
+<script src="js/home.js?v=41441cbe"></script>
+<script src="js/todo.js?v=bc6335dd"></script>
 <script src="js/ledger/core.js?v=7bc35f1d"></script>
 <script src="js/ledger/import.js?v=0ca163f6"></script>
 <script src="js/ledger/settings.js?v=1d6c5d36"></script>

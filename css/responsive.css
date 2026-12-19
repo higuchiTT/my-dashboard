@@ -27,6 +27,12 @@
       .hm-schedule-body { max-height:none; }
       .hm-task-strip { padding:8px 14px; }
       .hm-food-grid { grid-template-columns:repeat(7,1fr); gap:3px; }
+      .hm-sched-item.hm-td-row { padding-left:8px; }
+      .hm-sched-group .hm-sched-item.hm-td-row { margin-left:-10px; }
+      .tk-check.hm-td-check { width:40px; height:40px; }
+      .hm-td-more { min-height:40px; }
+      .hm-td-input { height:40px; font-size:16px; }
+      .hm-td-add-btn { height:40px; min-width:56px; }
 
       /* ── Food day-list (mobile) ── */
       .food-day-row { grid-template-columns:64px minmax(0,1fr); min-height:56px; }

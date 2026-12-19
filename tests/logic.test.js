@@ -35,6 +35,24 @@ test('todayBucket: 期限切れ / 今日が期限 / 今日やる / 昨日の「�
   assert.equal(b({ due: '2026-11-14', todayDate: today }), 'due');
 });
 
+test('homeTodayTasks: 期限切れ(古い順) → 今日が期限(時刻順、時刻なしは後ろ) → 今日やる。元の配列は変えない', () => {
+  const today = '2026-11-14';
+  const list = [
+    { id: 'p', title: 'p', todayDate: today },
+    { id: 'dn', title: 'dn', due: today },
+    { id: 'd2', title: 'd2', due: today, dueTime: '15:00' },
+    { id: 'o2', title: 'o2', due: '2026-11-13' },
+    { id: 'd1', title: 'd1', due: today, dueTime: '09:00' },
+    { id: 'o1', title: 'o1', due: '2026-11-01' },
+    { id: 'x', title: 'x', due: '2026-11-20' },
+    { id: 'done', title: 'done', due: today, done: true },
+  ];
+  const before = list.map(t => t.id).join();
+  const r = A.homeTodayTasks(list, today).map(t => t.id);
+  assert.deepEqual(r, ['o1', 'o2', 'd1', 'd2', 'dn', 'p']);
+  assert.equal(list.map(t => t.id).join(), before);
+});
+
 test('classifyTask: 今日以前=today / 今週 / 後で / 未定 / 完了', () => {
   const now = new Date('2026-11-14T00:00:00'), sun = new Date('2026-11-15T00:00:00');
   assert.equal(A.classifyTask({ due: '2026-11-10' }, now, sun), 'today');
